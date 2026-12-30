@@ -1,0 +1,21 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": [
+      "es2024",
+      "dom",
+      "dom.iterable"
+    ],
+    "types": [],
+    "checkJs": true,
+    "paths": {
+      "client/*": [
+        "./client/*"
+      ]
+    }
+  },
+  "include": [
+    "client",
+    "demo/web"
+  ]
+}

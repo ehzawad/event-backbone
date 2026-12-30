@@ -1,0 +1,20 @@
+# The one thing this needs besides Node: a Postgres. Any version from 15 on will do; to use your own, set DATABASE_URL.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: backbone
+      POSTGRES_PASSWORD: backbone
+      POSTGRES_DB: backbone
+    ports:
+      # Not 5432, so that it does not get in the way of a Postgres you already have.
+      - '127.0.0.1:54329:5432'
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U backbone']
+      interval: 2s
+      timeout: 3s
+      retries: 20
+volumes:
+  data:

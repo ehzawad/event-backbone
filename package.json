@@ -1,0 +1,39 @@
+{
+  "name": "event-backbone",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "An event-driven backbone on Postgres, with messaging, an AI agent and payments running on it",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node demo/start.mjs",
+    "api": "node --env-file=.env src/api.ts",
+    "worker": "node --env-file=.env src/worker.ts",
+    "ops": "node --env-file=.env src/ops.ts",
+    "test": "node --env-file-if-exists=.env --test --test-concurrency=3 test/*.test.ts",
+    "chaos": "node --env-file-if-exists=.env scripts/chaos.ts",
+    "load": "node --env-file-if-exists=.env scripts/load.ts",
+    "example:rides": "node --env-file-if-exists=.env examples/rides.ts",
+    "example:cursor": "node --env-file-if-exists=.env examples/naive-cursor.ts",
+    "typecheck": "tsc -p . && tsc -p tsconfig.web.json"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "pg": "^8.23.1",
+    "ws": "^8.23.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@fontsource-variable/overpass": "^6.0.1",
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
+    "@types/ws": "^8.18.2",
+    "fast-check": "^5.0.1",
+    "htm": "^3.1.1",
+    "preact": "^11.3.0",
+    "typescript": "^7.1.2"
+  }
+}
