@@ -136,7 +136,7 @@ test('somebody with a very long list of chats stays connected', async (t) => {
   const { shop, client, states } = await room(t);
   const members = [{ id: 'ava', name: 'Ava', role: 'customer' as const }];
   const ids = Array.from({ length: 180 }, () => crypto.randomUUID());
-  for (let i = 0; i < ids.length; i += 20) await Promise.all(ids.slice(i, i + 20).map((id) => shop.backbone.command(shop.conversation.cmd(id, 'create', { title: id, members, withAgent: false }), { actor: 'user/ava', key: id })));
+  for (let i = 0; i < ids.length; i += 20) await Promise.all(ids.slice(i, i + 20).map((id) => shop.backbone.command(shop.conversation.cmd(id, 'create', { title: id, members, agents: [] }), { actor: 'user/ava', key: id })));
   await until('the line', () => states.at(-1) === 'online');
   const heard = new Set<string>();
   for (const id of ids) client.follow(`conversation/${id}`, { after: 0 }, { onEvent: (e) => heard.add(e.stream) });

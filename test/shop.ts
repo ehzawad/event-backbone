@@ -35,7 +35,7 @@ export interface Shop {
   conversation: Conversation;
   provider: Provider;
   url: string;
-  person(id: string, staff?: boolean): Person;
+  person(id: string, staff?: boolean, name?: string): Person;
 }
 
 /** The complete system in one process: provider, API, worker. */
@@ -69,8 +69,8 @@ export async function openShop(t: TestContext, options: { faults?: Partial<Fault
     conversation: api.conversation,
     provider,
     url,
-    person(id, staff = false) {
-      const token = issueToken(AUTH_SECRET, { id, name: id[0]!.toUpperCase() + id.slice(1), staff }, 3_600_000);
+    person(id, staff = false, name = id[0]!.toUpperCase() + id.slice(1)) {
+      const token = issueToken(AUTH_SECRET, { id, name, staff }, 3_600_000);
       const clientApi = new ApiClient({ url, token });
       const live = (o = {}) => {
         const client = new LiveClient({ url: `${url.replace('http', 'ws')}/v1/live`, token, ...o });

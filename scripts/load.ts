@@ -20,7 +20,7 @@ server.pathname = `/${database}`;
 const PORT = 20_000 + (process.pid % 20_000);
 const env = { ...process.env, DATABASE_URL: server.toString(), PORT: String(PORT), AUTH_SECRET: 'only-for-the-load-run-0123456789', PROVIDER_URL: 'http://127.0.0.1:1', PROVIDER_KEY: 'x', PROVIDER_WEBHOOK_SECRET: `whsec_${Buffer.from('only for the load test').toString('base64')}`, MAIL_URL: 'http://127.0.0.1:1', AGENT_MODEL: 'scripted' };
 const config = readConfig(env);
-const { conversation, ...app } = createApp(config, partsFrom(config));
+const { conversation, agents: _, ...app } = createApp(config, partsFrom(config));
 const backbone = await Backbone.open({ url: config.DATABASE_URL, app, connections: 32 });
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -38,7 +38,7 @@ function report(what: string, count: number, seconds: number, times: number[], d
   const seconds = 8;
   const times: number[] = [];
   const actor = 'user/load';
-  await Promise.all(Array.from({ length: 200 }, (_, i) => backbone.command(conversation.cmd(`core-${i}`, 'create', { title: 'x', members: [{ id: 'load', name: 'Load', role: 'member' }], withAgent: false }), { actor, key: `create-${i}` })));
+  await Promise.all(Array.from({ length: 200 }, (_, i) => backbone.command(conversation.cmd(`core-${i}`, 'create', { title: 'x', members: [{ id: 'load', name: 'Load', role: 'member' }], agents: [] }), { actor, key: `create-${i}` })));
   const end = performance.now() + seconds * 1_000;
   await Promise.all(Array.from({ length: 32 }, async () => {
     while (performance.now() < end) {

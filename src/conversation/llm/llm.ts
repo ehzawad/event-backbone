@@ -30,6 +30,8 @@ export interface ToolUse {
 export type Verdict =
   | { kind: 'answer'; text: string }
   | { kind: 'tools'; text: string; calls: ToolUse[] }
+  /** Came to an end properly, without a word. */
+  | { kind: 'empty' }
   | { kind: 'refused' }
   | { kind: 'failed'; why: string };
 
@@ -48,7 +50,7 @@ export function judge(answer: LlmAnswer): Verdict {
   switch (answer.stopReason) {
     case 'end_turn':
     case 'stop_sequence':
-      return text ? { kind: 'answer', text } : { kind: 'failed', why: 'the answer was empty' };
+      return text ? { kind: 'answer', text } : { kind: 'empty' };
     case 'tool_use':
       return calls.length > 0 ? { kind: 'tools', text, calls } : { kind: 'failed', why: 'asked for tools without naming one' };
     case 'refusal':

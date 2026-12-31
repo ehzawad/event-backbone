@@ -5,10 +5,11 @@ import pg from 'pg';
 import { ApiClient } from '../client/api.js';
 import { LiveClient } from '../client/live.js';
 import { BAD_DAY, startProvider } from '../demo/provider.ts';
-import { Backbone, Ops, type Application } from '../src/core/index.ts';
+import { Backbone, Ops } from '../src/core/index.ts';
 import { createApp, partsFrom } from '../src/app.ts';
 import { readConfig } from '../src/config.ts';
 import { issueToken } from '../src/http/auth.ts';
+import { startSessionChaos } from './chaos-sessions.ts';
 
 // Breaks the system in every way we know while people use it, waits until it has calmed down, and then compares
 // what they wanted with what has happened.
@@ -81,8 +82,9 @@ class Proc {
     this.child.kill(name);
   }
 }
-const { conversation: _, ...app }: Application & { conversation: unknown } = createApp(config, partsFrom(config));
+const { conversation: _, agents: __, ...app } = createApp(config, partsFrom(config));
 const observer = await Backbone.open({ url: config.DATABASE_URL, app, connections: 3 });
+const outside = await startSessionChaos(observer.pool, PORTS);
 const sabotaged = args.sabotage ? './scripts/sabotage.ts' : undefined;
 const apis = PORTS.map((port, i) => new Proc(`api ${i + 1}`, './src/api.ts', { PORT: String(port) }));
 const workers = [1, 2, 3].map((n) => new Proc(`worker ${n}`, sabotaged ?? './src/worker.ts'));
@@ -192,7 +194,7 @@ let calm = false;
 
 say(`${CUSTOMERS} customers, 2 APIs, 3 workers, a provider on a bad day, ${SECONDS} seconds of trouble${args.sabotage ? `, sabotaged: ${args.sabotage}` : ''}`);
 const desk = operator();
-await Promise.all([monkey(), ...Array.from({ length: CUSTOMERS }, (_, n) => customer(n))]);
+await Promise.all([monkey(), outside.run(began + SECONDS * 1_000), ...Array.from({ length: CUSTOMERS }, (_, n) => customer(n))]);
 say(`trouble is over: ${trouble.killed} processes killed, ${trouble.frozen} frozen, ${trouble.cut} database connections cut, ${commands} commands sent`);
 
 // --- Calm down -------------------------------------------------------------------------------------------------------
@@ -214,7 +216,8 @@ for (;;) {
   }
   await sleep(250);
 }
-await sleep(500);
+// Long enough for the sessions to fetch the rest.
+await sleep(3_000);
 calm = true;
 await desk;
 say('everything has come to rest');
@@ -277,6 +280,8 @@ for (const [who, r] of seen) {
   if (r.seqs.some((s, i) => i > 0 && s <= r.seqs[i - 1]!)) watching.push(`${who} saw something twice or out of order`);
 }
 check('everybody saw every message once and in order, over all broken connections', watching, seen.size);
+
+await outside.compare(check);
 
 console.log(`\n  ${uncertain} e-mail(s) with an unknown outcome were reported as such and not sent again`);
 console.log(`  ${all.map((p) => `${p.name}: ${p.deaths} deaths`).join(', ')}\n`);

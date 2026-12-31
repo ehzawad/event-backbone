@@ -9,8 +9,10 @@ import { createApp, partsFrom } from '../src/app.ts';
 import { readConfig } from '../src/config.ts';
 import { Backbone, describe, Ops, type StoredEvent } from '../src/core/index.ts';
 import { issueToken } from '../src/http/auth.ts';
+import { Sessions } from '../src/sessions/sessions.ts';
 import { Child } from './children.ts';
 import { startProvider } from './provider.ts';
+import { startSessions } from './sessions.ts';
 
 // Starts everything on one machine and serves a page on which it can be watched, and broken on purpose. None of this
 // is part of the system itself: `src/api.ts` and `src/worker.ts` know nothing about it.
@@ -28,7 +30,7 @@ const config = readConfig(env);
 
 // --- Start the parts -------------------------------------------------------------------------------------------------
 
-const { conversation, ...app } = createApp(config, partsFrom(config));
+const { conversation, agents: _, ...app } = createApp(config, partsFrom(config));
 const backbone = await Backbone.open({ url: config.DATABASE_URL, app, connections: 4 }).catch((error: unknown) => {
   const url = new URL(config.DATABASE_URL);
   console.error(`\nCannot use the Postgres at ${url.host}: ${describe(error)}\n\nStart one with   docker compose up -d   or put the address of your own into .env as DATABASE_URL.\n`);
@@ -82,6 +84,19 @@ const push = (event: string, data: unknown) => {
 
 /** An event without its content: enough for the map and the log, and nothing that would outlive a deleted message. */
 const outline = (e: StoredEvent) => ({ id: e.id, stream: e.stream, seq: e.seq, type: e.type, actor: e.actor, at: e.at, correlationId: e.correlationId, causationId: e.causationId });
+
+// --- Two AI sessions -------------------------------------------------------------------------------------------------
+
+const pair = await startSessions(new Sessions(backbone.pool), apiUrl, () => showSessions());
+const sessionState = () => ({
+  sessions: pair.all.map(({ id, name, connected, lines }) => ({ id, name, connected, lines })),
+});
+let showing = false;
+function showSessions(): void {
+  if (showing) return;
+  showing = true;
+  setTimeout(() => ((showing = false), push('sessions', sessionState())), 50);
+}
 
 backbone.live.onEvent((e) => push('log', outline(e)));
 await backbone.follow();
@@ -140,6 +155,10 @@ const ACTIONS: Record<string, (on: boolean) => Promise<string> | string> = {
     provider.faults.down = on;
     return on ? 'The provider is down. Payments wait and are not reported as failed, because nobody knows yet.' : 'The provider is back. Waiting payments go through at the next attempt.';
   },
+  async 'begin-sessions'() {
+    await pair.begin();
+    return 'The build session passes on what the docs session has to know. Kill something, and start again: nothing gets lost.';
+  },
   'bank-returns'() {
     const last = provider.refunds.findLast((r) => r.status === 'succeeded');
     if (!last) return 'There is no refund to send back yet. Ask the agent for one first.';
@@ -165,6 +184,7 @@ const server = createServer(async (request, response) => {
       const recent = [];
       for (const r of rows) recent.push(...(await backbone.pool.query('select id, stream, seq, type, actor, at, correlation_id as "correlationId", causation_id as "causationId" from events where partition = $1 and "offset" = $2', [r.partition, r.offset])).rows);
       response.write(`event: recent\ndata: ${JSON.stringify(recent.reverse())}\n\n`);
+      response.write(`event: sessions\ndata: ${JSON.stringify(sessionState())}\n\n`);
       watchers.add(response);
       request.on('close', () => watchers.delete(response));
       return;
@@ -177,7 +197,7 @@ const server = createServer(async (request, response) => {
       return void (work ? json(200, { message: await work(url.searchParams.get('on') !== 'false') }) : json(404, { error: 'unknown' }));
     }
 
-    const path = FILES[url.pathname] ?? join('demo/web', url.pathname === '/' ? 'index.html' : normalize(url.pathname));
+    const path = FILES[url.pathname] ?? join('demo/web', url.pathname === '/' ? 'index.html' : url.pathname === '/sessions' ? 'sessions.html' : normalize(url.pathname));
     const file = join(root, path);
     const allowed = url.pathname in FILES || file.startsWith(join(root, 'demo/web/'));
     if (!allowed || !existsSync(file)) return void json(404, { error: 'not found' });
@@ -191,7 +211,7 @@ server.once('error', (error) => {
   console.error(`Cannot listen on port ${PORT}: ${describe(error)}`);
   process.exit(1);
 });
-server.listen(PORT, '127.0.0.1', () => console.log(`\n  Open http://localhost:${PORT}\n\n  Ctrl+C stops everything. VERBOSE=1 shows more of what the processes say.\n`));
+server.listen(PORT, '127.0.0.1', () => console.log(`\n  Open http://localhost:${PORT}          chat, agent and payments\n       http://localhost:${PORT}/sessions   AI sessions that pass on their context to each other\n\n  Ctrl+C stops everything. VERBOSE=1 shows more of what the processes say.\n`));
 
 /** Fills in what is missing or empty, with fresh secrets. What is there stays as it is. */
 function completeEnv(file: string): void {

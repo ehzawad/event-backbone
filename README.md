@@ -1,6 +1,6 @@
 # Event backbone
 
-An event-driven system that needs nothing but Node and Postgres. Three things run on it and work together: a chat, an AI agent that takes part in the chat, and payments.
+An event-driven system that needs nothing but Node and Postgres. Four things run on it and work together: a chat, AI agents that take part in the chat, payments, and [AI sessions that run elsewhere](SESSIONS.md) and pass on their context to each other.
 
 ![The demo: two people chatting, and the route one request takes through the system](docs/demo.png)
 
@@ -25,6 +25,8 @@ You are two people at once: Ava, a customer, and Omar, who works in support. The
 - **Turn on "Send everything twice"**, then write something and pay.
 - **Kill or freeze a worker** while the assistant is answering. It can take about 13 seconds until another one goes on, because a dead worker looks the same as a slow one for a while.
 - **Cut Ava's connection**, write as Omar, connect her again, and watch her catch up.
+
+<http://localhost:4000/sessions> shows two AI sessions talking to each other. See [SESSIONS.md](SESSIONS.md).
 
 ## How it works
 
@@ -139,16 +141,17 @@ Put two lines into `.env` and restart: `AGENT_MODEL` with the name of a model of
 
 Several companies on one installation, more than one region, end-to-end encryption, push notifications to phones, who is online, file uploads, archiving of old events, disputes and chargebacks.
 
-Also not here: agents that hand work to each other. The pattern would be the same as with approvals. A tool starts a conversation with the other agent and returns at once with "passed on". When that agent has finished, a reactor puts its answer into the first conversation, which starts a new run. No agent ever waits for another, so none can block another.
+Agents write to each other in the same conversations as people do. None ever waits for another in the middle of its work: it is asked again when an answer comes. So none can block another.
 
 ## Where things are
 
 | | |
 |---|---|
 | `src/core` | The backbone. Knows nothing about chats, agents or money. |
-| `src/conversation` | Messages and the agent, in one stream per conversation. |
+| `src/conversation` | Messages and the agents, in one stream per conversation. |
 | `src/payments` | Payments, refunds, the books. |
 | `src/support` | The product built from these: the agent's instructions, its three tools, the notes in the chat. |
+| `src/sessions` | How AI sessions that run elsewhere talk to each other. |
 | `src/webhooks` | Telling other systems, and checking who tells us something. |
 | `src/http` | Commands in, events out. |
 | `client` | For browsers: retries that do no harm, and a live connection that goes on where it was. |

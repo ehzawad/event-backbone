@@ -2,6 +2,8 @@ import { randomBytes } from 'node:crypto';
 import { createApp, partsFrom } from './app.ts';
 import { readConfig } from './config.ts';
 import { Backbone, describe, newId, Ops } from './core/index.ts';
+import { personId } from './http/auth.ts';
+import { Sessions } from './sessions/sessions.ts';
 
 // For the person on duty. Uses the database directly: whoever may do that may do this, and there is no admin page on
 // the network that somebody could find.
@@ -22,11 +24,14 @@ const HELP = `npm run ops -- <command>
   unmatched                     news from the payment provider about something we know nothing about
   webhook add <url> [type …]    send events to another system; prints the secret it needs
   webhook list | remove <url>
+  session add <id> <name> <about>
+                                let an AI session that runs elsewhere take part; prints the token it needs
+  session list | remove <id>
   take-back                     run older code on purpose, after newer code has been here`;
 
 type Row = Record<string, unknown>;
 
-async function run(backbone: Backbone, [command, ...args]: string[]): Promise<unknown> {
+async function run({ backbone, agents }: { backbone: Backbone; agents: readonly { id: string }[] }, [command, ...args]: string[]): Promise<unknown> {
   const ops = new Ops(backbone);
   const need = (n: number, what: string) => args[n] ?? fail(`missing: ${what}`);
   switch (command) {
@@ -79,6 +84,17 @@ async function run(backbone: Backbone, [command, ...args]: string[]): Promise<un
         return rowCount ? 'removed' : fail('There is no such endpoint, so it still gets everything. See: npm run ops -- webhook list');
       }
       return table((await backbone.pool.query<Row>('select url, types, created_at from webhook_endpoints order by created_at')).rows);
+    case 'session': {
+      const sessions = new Sessions(backbone.pool);
+      if (args[0] === 'add') {
+        const id = personId.parse(need(1, 'id'));
+        if (agents.some((a) => a.id === id)) fail('Somebody else has this id.');
+        const token = await sessions.add({ id, name: need(2, 'name'), about: need(3, 'about: what the others should know about it') });
+        return `added. Its token, shown only now:\n\n  ${token}\n\nAdd it to an MCP client as an HTTP server at <address of the API>/mcp, with the header "Authorization: Bearer <token>".`;
+      }
+      if (args[0] === 'remove') return (await sessions.remove(need(1, 'id'))) ? 'removed; its token does not work any more' : fail('There is no such session.');
+      return table((await sessions.all()).map((s) => ({ id: s.id, name: s.name, about: s.about, 'last seen': s.seenAt?.toISOString() ?? 'never' })));
+    }
     case 'take-back':
       return `taken back: ${(await ops.takeBack()).join(', ') || 'nothing'}. Restart the workers.`;
     case undefined:
@@ -101,9 +117,9 @@ function fail(message: string): never {
 
 try {
   const config = readConfig();
-  const { conversation: _, ...app } = createApp(config, partsFrom(config));
+  const { conversation: _, agents, ...app } = createApp(config, partsFrom(config));
   const backbone = await Backbone.open({ url: config.DATABASE_URL, app, connections: 2, justLooking: true });
-  console.log(await run(backbone, process.argv.slice(2)));
+  console.log(await run({ backbone, agents }, process.argv.slice(2)));
   await backbone.close(0);
 } catch (error) {
   fail(describe(error));

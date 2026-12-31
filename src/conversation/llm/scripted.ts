@@ -2,7 +2,8 @@ import type { Block } from '../events.ts';
 import type { Llm, LlmAnswer, LlmRequest } from './llm.ts';
 
 interface Line {
-  from: { name?: string; id?: string; agent?: true; system?: true };
+  /** Missing on the lines that list who takes part. */
+  from?: { name?: string; id?: string };
   text: string;
 }
 interface PaymentInfo {
@@ -48,14 +49,14 @@ type Reply = { text?: string; use?: { name: string; input: Record<string, unknow
 function decide(request: LlmRequest): Reply {
   const opening = String(request.messages[0]!.content);
   const said = opening.split('\n').flatMap((l) => (l.startsWith('{') ? [JSON.parse(l) as Line] : []));
-  const asked = said.filter((l) => l.from.id).at(-1);
+  const asked = said.filter((l) => l.from?.id).at(-1);
   const wish = asked?.text.toLowerCase() ?? '';
   const last = request.messages.at(-1)!;
 
   if (typeof last.content === 'string') {
     if (/refund|money back|receipt|invoice|payment|paid|pay|charge|order|bought|ticket/.test(wish)) return { text: 'Let me look at your payments.', use: { name: 'list_payments', input: {} } };
     if (/human|person|someone|somebody|operator/.test(wish)) return { text: 'Of course. I have let the team know, and somebody will join you here.' };
-    return { text: `Hello ${asked?.from.name ?? 'there'}! I am a scripted stand-in for an AI model. Ask me about your payments, for a refund, or for a receipt by e-mail.` };
+    return { text: `Hello ${asked?.from?.name ?? 'there'}! I am a scripted stand-in for an AI model. Ask me about your payments, for a refund, or for a receipt by e-mail.` };
   }
 
   const blocks = last.content as { type: string; content?: string; text?: string; is_error?: boolean }[];

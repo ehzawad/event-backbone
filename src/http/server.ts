@@ -8,6 +8,8 @@ export interface Request<B = unknown> {
   params: Record<string, string>;
   query: URLSearchParams;
   body: B;
+  /** Fires when the caller has hung up. */
+  signal: AbortSignal;
   /** The body as it arrived, for checking signatures. */
   raw: string;
   headers: IncomingMessage['headers'];
@@ -18,7 +20,10 @@ export interface Request<B = unknown> {
 
 export interface Reply {
   status?: number;
+  /** Sent as JSON. */
   body?: unknown;
+  /** Sent piece by piece as server-sent events, for answers that take their time. */
+  events?: AsyncIterable<string>;
 }
 
 interface Route {
@@ -27,6 +32,7 @@ interface Route {
   names: string[];
   /** `open` routes check for themselves who is calling. */
   access: 'open' | 'user';
+  maxBody: number;
   schema: z.ZodType | undefined;
   handle: (request: Request<never>) => Promise<Reply>;
 }
@@ -60,11 +66,11 @@ export class HttpServer {
   }
 
   /** `route('POST /v1/things/:id', schema, handler)`. Anything that changes something needs an Idempotency-Key. */
-  route<S extends z.ZodType>(path: string, schema: S, handle: (request: Request<z.output<S>>) => Promise<Reply>, access: Route['access'] = 'user'): this {
+  route<S extends z.ZodType>(path: string, schema: S, handle: (request: Request<z.output<S>>) => Promise<Reply>, access: Route['access'] = 'user', maxBody = MAX_BODY): this {
     const [method, pattern] = path.split(' ') as [string, string];
     const names: string[] = [];
     const source = pattern.replace(/:(\w+)/g, (_, name: string) => (names.push(name), '([^/]+)'));
-    this.#routes.push({ method, pattern: new RegExp(`^${source}$`), names, access, schema, handle: handle as Route['handle'] });
+    this.#routes.push({ method, pattern: new RegExp(`^${source}$`), names, access, maxBody, schema, handle: handle as Route['handle'] });
     return this;
   }
 
@@ -84,8 +90,12 @@ export class HttpServer {
     }
     let status = 200;
     let body: unknown;
+    const gone = new AbortController();
+    response.once('close', () => gone.abort());
     try {
-      ({ status = 200, body } = await this.#dispatch(incoming));
+      const reply = await this.#dispatch(incoming, gone.signal);
+      ({ status = 200, body } = reply);
+      if (reply.events) return await this.#stream(response, headers, reply.events);
     } catch (error) {
       const answer = this.#explain(error, incoming);
       status = answer.status;
@@ -96,7 +106,20 @@ export class HttpServer {
     response.end(body === undefined ? undefined : JSON.stringify(body));
   }
 
-  async #dispatch(incoming: IncomingMessage): Promise<Reply> {
+  async #stream(response: ServerResponse, headers: Record<string, string>, events: AsyncIterable<string>): Promise<void> {
+    response.writeHead(200, { ...headers, 'content-type': 'text/event-stream', 'x-accel-buffering': 'no' });
+    response.flushHeaders();
+    try {
+      for await (const event of events) response.write(event);
+      response.end();
+    } catch (error) {
+      // Too late for a proper answer. Breaking off is one the other side understands.
+      this.#options.logger.warn('an answer broke off', { error: describe(error) });
+      response.destroy();
+    }
+  }
+
+  async #dispatch(incoming: IncomingMessage, signal: AbortSignal): Promise<Reply> {
     const url = URL.parse(incoming.url!, 'http://localhost');
     if (!url) throw new HttpError(400, 'invalid_request', 'This is not a proper address.');
     const candidates = this.#routes.filter((r) => r.pattern.test(url.pathname));
@@ -119,7 +142,7 @@ export class HttpServer {
       throw new HttpError(400, 'invalid_request', 'The address is not properly encoded.');
     }
     const params = Object.fromEntries(route.names.map((name, i) => [name, values[i]!]));
-    const raw = incoming.method === 'GET' ? '' : await readBody(incoming);
+    const raw = incoming.method === 'GET' ? '' : await readBody(incoming, route.maxBody);
     const key = String(incoming.headers['idempotency-key'] ?? '');
     if (route.access === 'user' && incoming.method !== 'GET' && (key.length < 8 || key.length > 200)) {
       throw new HttpError(400, 'idempotency_key_missing', 'Send an Idempotency-Key header of 8 to 200 characters. Use a new one for each new action, and the same one when you repeat a request because you got no answer.');
@@ -131,7 +154,7 @@ export class HttpServer {
       throw new HttpError(400, 'invalid_json', 'The body is not valid JSON.');
     }
     const body: unknown = route.schema ? route.schema.parse(json) : json;
-    return route.handle({ params, query: url.searchParams, body: body as never, raw, headers: incoming.headers, viewer, key });
+    return route.handle({ params, query: url.searchParams, body: body as never, raw, signal, headers: incoming.headers, viewer, key });
   }
 
   /** A few requests per second for each person, with some room for bursts. */
@@ -157,12 +180,12 @@ export class HttpServer {
   }
 }
 
-async function readBody(incoming: IncomingMessage): Promise<string> {
+async function readBody(incoming: IncomingMessage, max: number): Promise<string> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of incoming as AsyncIterable<Buffer>) {
     size += chunk.length;
-    if (size > MAX_BODY) throw new HttpError(413, 'too_large', `The body is larger than ${MAX_BODY} bytes.`, { connection: 'close' });
+    if (size > max) throw new HttpError(413, 'too_large', `The body is larger than ${max} bytes.`, { connection: 'close' });
     chunks.push(chunk);
   }
   return Buffer.concat(chunks).toString('utf8');

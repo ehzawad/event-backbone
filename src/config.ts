@@ -27,6 +27,8 @@ const schema = z.object({
   MODEL_CALLS_PER_DAY: z.coerce.number().int().positive().default(2_000),
   MODEL_CALLS_PER_PERSON: z.coerce.number().int().positive().default(200),
   APPROVAL_HOURS: z.coerce.number().positive().default(24),
+  /** After this time without an answer, an agent that has asked somebody something is told so. */
+  ANSWER_MINUTES: z.coerce.number().positive().default(15),
   /** Internal hosts that webhooks may be sent to, as host:port, separated by commas. */
   WEBHOOK_ALLOW_HOSTS: list,
 });

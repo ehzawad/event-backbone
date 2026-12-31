@@ -6,7 +6,7 @@ import { onStop } from './process.ts';
 /** Handles events and carries out tasks. Start as many as you like, on as many machines as you like. */
 export async function startWorker(config: Config, options: { parts?: Parts; logger?: Logger } = {}): Promise<Backbone> {
   const logger = options.logger ?? createLogger('worker');
-  const { conversation: _, ...app } = createApp(config, options.parts ?? partsFrom(config));
+  const { conversation: _, agents: __, ...app } = createApp(config, options.parts ?? partsFrom(config));
   const backbone = await Backbone.open({ url: config.DATABASE_URL, app, logger, connections: 12 });
   backbone.work();
   logger.info('ready');

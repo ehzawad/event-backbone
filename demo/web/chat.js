@@ -6,15 +6,16 @@ import { LiveClient } from 'client/live.js';
 /**
  * @typedef {{ seq: number, id?: string, at: string, data: { messageId: string, author: { kind: string, id: string, name: string }, text: string | null, key: string | null, run: { id: string, step: number } | null, expiresAt: string | null } }} Message
  * @typedef {{ callId: string, summary: string, why?: string }} Held
+ * @typedef {{ id: string, step: number, agent: string, draft?: string }} Run
  * @typedef {{
  *   title: string, messages: Message[], held: Held[], members: { id: string, name: string, role: string }[],
- *   run: { id: string, step: number } | null, draft: { runId: string, step: number, text: string } | null,
+ *   agents: { id: string, name: string }[], runs: Run[],
  *   reads: Record<string, number>, typing: Record<string, number>, sending: { key: string, text: string }[], seq: number,
  * }} Chat
  */
 
 /** @type {Chat} */
-const EMPTY = { title: '', messages: [], held: [], members: [], run: null, draft: null, reads: {}, typing: {}, sending: [], seq: 0 };
+const EMPTY = { title: '', messages: [], held: [], members: [], agents: [], runs: [], reads: {}, typing: {}, sending: [], seq: 0 };
 
 /**
  * What a chat looks like, worked out from the page that was loaded and every event since. The same idea as `evolve`
@@ -22,9 +23,11 @@ const EMPTY = { title: '', messages: [], held: [], members: [], run: null, draft
  * @param {Chat} chat @param {any} action @returns {Chat}
  */
 function change(chat, action) {
+  /** @param {string} id @param {Partial<Run>} news */
+  const run = (id, news) => chat.runs.map((r) => (r.id === id ? { ...r, ...news } : r));
   switch (action.op) {
     case 'page':
-      return { ...chat, ...action.page, draft: null };
+      return { ...chat, ...action.page };
     case 'sending':
       return { ...chat, sending: [...chat.sending, action.message] };
     case 'refused':
@@ -33,9 +36,9 @@ function change(chat, action) {
       const { kind, data } = action.signal;
       if (kind === 'typing') return { ...chat, typing: { ...chat.typing, [data.name]: Date.now() } };
       if (kind === 'read') return { ...chat, reads: { ...chat.reads, [data.userId]: Math.max(chat.reads[data.userId] ?? 0, data.seq) } };
-      if (kind === 'draft' && chat.run?.id === data.runId && chat.run?.step === data.step) {
-        const before = chat.draft && chat.draft.step === data.step && chat.draft.runId === data.runId ? chat.draft.text : '';
-        return { ...chat, draft: { runId: data.runId, step: data.step, text: before.slice(0, data.from) + data.text } };
+      if (kind === 'draft') {
+        const now = chat.runs.find((r) => r.id === data.runId && r.step === data.step);
+        if (now) return { ...chat, runs: run(now.id, { draft: (now.draft ?? '').slice(0, data.from) + data.text }) };
       }
       return chat;
     }
@@ -49,7 +52,7 @@ function change(chat, action) {
             messages: [...chat.messages, { seq, id, at, data }],
             // Its own message coming back: the key tells that this is the one it has been showing already.
             sending: chat.sending.filter((m) => m.key !== data.key),
-            draft: data.run ? null : chat.draft,
+            runs: data.run ? run(data.run.id, { draft: '' }) : chat.runs,
             typing: Object.fromEntries(Object.entries(chat.typing).filter(([name]) => name !== data.author.name)),
           };
         case 'message.deleted':
@@ -58,12 +61,16 @@ function change(chat, action) {
           return { ...next, members: [...chat.members.filter((m) => m.id !== data.id), data] };
         case 'conversation.member_removed':
           return { ...next, members: chat.members.filter((m) => m.id !== data.id) };
+        case 'conversation.agent_added':
+          return { ...next, agents: [...chat.agents.filter((a) => a.id !== data.id), data] };
+        case 'conversation.agent_removed':
+          return { ...next, agents: chat.agents.filter((a) => a.id !== data.id) };
         case 'agent.run_started':
-          return { ...next, run: { id: data.runId, step: 0 }, draft: null };
+          return { ...next, runs: [...chat.runs, { id: data.runId, step: 0, agent: data.agent }] };
         case 'agent.step_requested':
-          return { ...next, run: { id: data.runId, step: data.step }, draft: null };
+          return { ...next, runs: run(data.runId, { step: data.step, draft: '' }) };
         case 'agent.run_finished':
-          return { ...next, run: null, draft: null };
+          return { ...next, runs: chat.runs.filter((r) => r.id !== data.runId) };
         case 'tool.held':
           return { ...next, held: [...chat.held, data] };
         case 'tool.decided':
@@ -119,9 +126,10 @@ export function ChatView({ me, role, apiUrl, conversationId, tries, twice, onPic
   // Stay at the newest message, unless the reader has scrolled up.
   const atEnd = useRef(true);
   const last = chat.messages.at(-1)?.seq ?? 0;
+  const written = chat.runs.reduce((n, r) => n + (r.draft?.length ?? 0), 0);
   useEffect(() => {
     if (atEnd.current) list.current?.scrollTo(0, list.current.scrollHeight);
-  }, [last, chat.draft?.text, chat.held.length, chat.sending.length, chat.run?.id]);
+  }, [last, written, chat.held.length, chat.sending.length, chat.runs.length]);
   useEffect(() => {
     if (last > 0) api.command('POST', `${base}/read`, { seq: last }).catch(() => {});
   }, [api, base, last]);
@@ -146,6 +154,7 @@ export function ChatView({ me, role, apiUrl, conversationId, tries, twice, onPic
     void command('POST', `${base}/messages`, { text: words, disappearsAfterSeconds: vanish ? 10 : null }, key);
   }
 
+  const nameOf = (/** @type {string} */ agent) => chat.agents.find((a) => a.id === agent)?.name ?? agent;
   const typing = Object.entries(chat.typing).filter(([name, at]) => name !== me.name && Date.now() - at < 3_000);
   const readByOthers = Math.max(0, ...Object.entries(chat.reads).filter(([id]) => id !== me.id).map(([, seq]) => seq));
   const mineRead = chat.messages.findLast((m) => m.data.author.id === me.id && m.seq <= readByOthers)?.seq;
@@ -168,12 +177,12 @@ export function ChatView({ me, role, apiUrl, conversationId, tries, twice, onPic
     <div class="said" ref=${list} onScroll=${(/** @type {any} */ e) => (atEnd.current = e.target.scrollHeight - e.target.scrollTop - e.target.clientHeight < 80)}>
       ${chat.messages.map((m) => html`<${Line} key=${m.seq} message=${m} me=${me} read=${m.seq === mineRead} onPick=${onPick} onDelete=${() => command('DELETE', `${base}/messages/${m.data.messageId}`)} />`)}
       ${chat.sending.map((m) => html`<div key=${m.key} class="line mine"><p class="by">sending …</p><p class="text">${m.text}</p></div>`)}
-      ${chat.draft && html`<div class="line"><p class="by">Assistant</p><p class="text">${chat.draft.text}<span class="caret"></span></p></div>`}
+      ${chat.runs.filter((r) => r.draft).map((r) => html`<div key=${r.id} class="line"><p class="by">${nameOf(r.agent)}</p><p class="text">${r.draft}<span class="caret"></span></p></div>`)}
     </div>
     ${chat.held.length > 0 && html`<div class="asks" tabindex="0" aria-label="Waiting for a decision">${chat.held.map((h) => html`<${Held} key=${h.callId} held=${h} role=${role} decide=${(/** @type {string} */ decision) => command('POST', `${base}/calls/${h.callId}/decision`, { decision })} />`)}</div>`}
     <div class="busyline" aria-live="polite">
-      ${problem || (typing.length > 0 ? `${typing.map(([name]) => name).join(', ')} is typing …` : chat.run ? 'Assistant is at work …' : '')}
-      ${chat.run && !problem && html`<button class="quiet" onClick=${() => command('POST', `${base}/runs/${chat.run?.id}/cancel`)}>Stop</button>`}
+      ${problem || (typing.length > 0 ? `${typing.map(([name]) => name).join(', ')} is typing …` : chat.runs.length > 0 ? `${chat.runs.map((r) => nameOf(r.agent)).join(' and ')} ${chat.runs.length > 1 ? 'are' : 'is'} at work …` : '')}
+      ${chat.runs.length > 0 && !problem && html`<button class="quiet" onClick=${() => chat.runs.forEach((r) => command('POST', `${base}/runs/${r.id}/cancel`))}>Stop</button>`}
     </div>
     ${(tries.length > 0 || extra) && html`<div class="tries">${tries.map((t) => html`<button key=${t} onClick=${() => say(t)}>${t}</button>`)}${extra}</div>`}
     <form

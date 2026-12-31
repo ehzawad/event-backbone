@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { Config } from '../config.ts';
-import { isMember, type Conversation, type ConversationState } from '../conversation/conversation.ts';
-import type { Role } from '../conversation/events.ts';
+import { hears, isMember, wasThere, type AgentProfile, type Conversation, type ConversationState, type Quoted } from '../conversation/conversation.ts';
+import type { AgentCard, Role } from '../conversation/events.ts';
 import { derivedId, Rejection, type Backbone, type StoredEvent, type Viewer } from '../core/index.ts';
 import { isCurrency } from '../payments/money.ts';
 import { payment, refunded, type PaymentState } from '../payments/payment.ts';
@@ -19,7 +19,7 @@ const PAGE = 50;
  * Commands go in here, events come out of the WebSocket. A command answers with the position (`seq`) its event has
  * in the stream; whoever follows the stream will see it pass.
  */
-export function addRoutes(http: HttpServer, { backbone, conversation, config }: { backbone: Backbone; conversation: Conversation; config: Pick<Config, 'SUPPORT_TEAM' | 'PROVIDER_WEBHOOK_SECRET'> }): void {
+export function addRoutes(http: HttpServer, { backbone, conversation, agents, config }: { backbone: Backbone; conversation: Conversation; agents: readonly AgentProfile[]; config: Pick<Config, 'SUPPORT_TEAM' | 'PROVIDER_WEBHOOK_SECRET'> }): void {
   const actor = (viewer: Viewer) => `user/${viewer.id}`;
 
   /** The state of a conversation, for people who are in it. To everybody else it does not exist. */
@@ -28,6 +28,17 @@ export function addRoutes(http: HttpServer, { backbone, conversation, config }: 
     if (!isMember(found.state, viewer.id)) throw new HttpError(404, 'not_found', 'There is no such conversation, or you are not part of it.');
     return found;
   }
+
+  /** The message somebody is answering, if they could hear it at all. */
+  async function quoted(id: string, seq: number, state: ConversationState, viewer: Viewer): Promise<Quoted> {
+    const [event] = await backbone.log.readStream(backbone.pool, conversation.stream(id), seq - 1, 1);
+    const message = event?.seq === seq && event.type === 'message.posted' ? (event.data as Quoted & { author: { kind: 'person'; id: string; name: string } }) : undefined;
+    const visible = message && wasThere(state.members[viewer.id], seq) && (hears(message, viewer.id) || state.members[viewer.id]!.role === 'operator');
+    if (!visible) throw new HttpError(404, 'not_found', 'The message you are answering is not there.');
+    return { seq, author: message.author.id, to: message.to, asks: message.asks };
+  }
+
+  const card = ({ id, name, about }: AgentProfile): AgentCard => ({ id, name, about, kind: 'hosted' });
 
   // --- Conversations -------------------------------------------------------------------------------------------------
 
@@ -39,20 +50,20 @@ export function addRoutes(http: HttpServer, { backbone, conversation, config }: 
     if (body.agent) for (const m of config.SUPPORT_TEAM) members.set(m.id, { ...m, role: 'operator' });
     members.set(viewer.id, { id: viewer.id, name: viewer.name, role: body.agent ? 'customer' : 'member' });
     // The team and the person's name may be others the next time. What makes it the same request is what was sent.
-    const { seq } = await backbone.command(conversation.cmd(id, 'create', { title: body.title, members: [...members.values()], withAgent: body.agent }), { actor: actor(viewer), key, said: body });
+    const { seq } = await backbone.command(conversation.cmd(id, 'create', { title: body.title, members: [...members.values()], agents: body.agent ? [card(agents[0]!)] : [] }), { actor: actor(viewer), key, said: body });
     return { status: 201, body: { id, seq } };
   });
 
   http.get('/v1/conversations', async ({ viewer }) => {
     // The list is a projection and may lag. Wait a moment, so that a conversation created just now is on it.
     await backbone.caughtUp('inbox', 1_000);
-    const { rows } = await backbone.pool.query<{ id: string; title: string; role: string; last_seq: number; last_at: Date; read_seq: number | null }>(
-      `select i.conversation_id as id, i.title, m.role, i.last_seq, i.last_at, r.seq as read_seq
+    const { rows } = await backbone.pool.query<{ id: string; title: string; role: string; closed: boolean; last_seq: number; last_at: Date; read_seq: number | null }>(
+      `select i.conversation_id as id, i.title, m.role, i.closed, greatest(i.last_seq, m.last_seq) as last_seq, greatest(i.last_at, m.last_at) as last_at, r.seq as read_seq
          from inbox_members m join inbox i using (conversation_id) left join read_positions r on r.conversation_id = m.conversation_id and r.user_id = m.user_id
-        where m.user_id = $1 order by i.last_at desc limit 100`,
+        where m.user_id = $1 order by greatest(i.last_at, m.last_at) desc limit 100`,
       [viewer.id],
     );
-    return { body: { conversations: rows.map((r) => ({ id: r.id, title: r.title, role: r.role, lastSeq: r.last_seq, lastAt: r.last_at, unread: r.last_seq > (r.read_seq ?? 0) })) } };
+    return { body: { conversations: rows.map((r) => ({ id: r.id, title: r.title, role: r.role, closed: r.closed, lastSeq: r.last_seq, lastAt: r.last_at, unread: r.last_seq > (r.read_seq ?? 0) })) } };
   });
 
   /**
@@ -75,9 +86,11 @@ export function addRoutes(http: HttpServer, { backbone, conversation, config }: 
         seq,
         lastEventId: last[0]!.id,
         me: { id: viewer.id, role },
-        agent: state.agent,
+        closed: state.closed,
+        agents: Object.entries(state.agents).flatMap(([id, a]) => (a.spans.at(-1)?.to === null ? [{ id, name: a.name, kind: a.kind, about: a.about }] : [])),
         members: Object.entries(state.members).flatMap(([id, m]) => (isMember(state, id) ? [{ id, name: m.name, role: m.role }] : [])),
-        run: state.run && { id: state.run.id, step: state.run.step },
+        // Those that work in private for somebody else are none of this person's business.
+        runs: Object.entries(state.agents).flatMap(([agent, { run }]) => (run && (run.circle === null || role === 'operator' || run.circle.includes(viewer.id)) ? [{ id: run.id, step: run.step, agent }] : [])),
         held: Object.entries(state.calls).flatMap(([callId, c]) => (c.status === 'held' && role !== 'member' ? [{ callId, summary: c.summary, ...(role === 'operator' ? { why: c.why, tool: c.tool, input: c.input } : {}) }] : [])),
         ...newest,
         reads: Object.fromEntries(reads.map((r) => [r.user_id, r.seq])),
@@ -106,11 +119,25 @@ export function addRoutes(http: HttpServer, { backbone, conversation, config }: 
     return { body: await page(params.id!, state, viewer, before) };
   });
 
-  http.route('POST /v1/conversations/:id/messages', z.object({ text, disappearsAfterSeconds: z.number().int().min(1).max(30 * 86_400).nullable().default(null) }), async ({ viewer, key, params, body }) => {
-    await open(params.id!, viewer);
+  const say = z.object({
+    text,
+    disappearsAfterSeconds: z.number().int().min(1).max(30 * 86_400).nullable().default(null),
+    /** Ids of people and agents. Left out: everybody, or the same people as the message that is answered. */
+    to: z.array(z.string().max(100)).min(1).max(60).nullable().optional(),
+    /** The position of the message this answers. */
+    replyTo: z.number().int().positive().nullable().default(null),
+  });
+  http.route('POST /v1/conversations/:id/messages', say, async ({ viewer, key, params, body }) => {
+    const { state } = await open(params.id!, viewer);
     const { seq } = await backbone.command(
-      conversation.cmd(params.id!, 'post', { text: body.text, key, disappearsAfterMs: body.disappearsAfterSeconds === null ? null : body.disappearsAfterSeconds * 1_000 }),
-      { actor: actor(viewer), key },
+      conversation.cmd(params.id!, 'post', {
+        text: body.text,
+        key,
+        disappearsAfterMs: body.disappearsAfterSeconds === null ? null : body.disappearsAfterSeconds * 1_000,
+        ...(body.to === undefined ? {} : { to: body.to }),
+        quoted: body.replyTo === null ? null : await quoted(params.id!, body.replyTo, state, viewer),
+      }),
+      { actor: actor(viewer), key, said: body },
     );
     return { status: 201, body: { seq } };
   });

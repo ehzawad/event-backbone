@@ -55,9 +55,10 @@ Five beliefs that this project shows going wrong are in the [README](README.md#f
 
 ## What has been tested, and what has not
 
-Tested on Linux with Node 22 and Postgres 16: 128 tests, 20,000 random conversations, and crash tests that kill and freeze processes and cut database connections while customers pay and chat.
+Tested on Linux with Node 22 and Postgres 16: 151 tests, 20,000 random conversations, and crash tests that kill and freeze processes and cut database connections while customers pay and chat, and AI sessions talk to each other.
 
-- **Five independent reviews** tried to break the finished system by experiment, and succeeded: about 35 different problems, some of them serious. They are fixed, and most have a test of their own now. Expect that there are more.
+- **The AI sessions had a review of their own**: about ten problems, all reproduced and then fixed. The worst lost messages that were handed to a call nobody was waiting for any more. Two real AI sessions have worked out a plan over it together.
+- **Five independent reviews** of the rest tried to break the finished system by experiment, and succeeded: about 35 different problems, some of them serious. They are fixed, and most have a test of their own now. Expect that there are more.
 - **35 mistakes were planted** in the code, one at a time, to see whether the tests notice. Four of them went unnoticed at first. The tests were improved, and all of them are noticed now.
 
 Not tested: a real language model, a real payment provider, more than one machine, macOS and Windows, and running for longer than a few minutes.

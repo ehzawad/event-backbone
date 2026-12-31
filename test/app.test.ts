@@ -228,17 +228,19 @@ test('somebody who asks and never reads cannot fill the memory of the server', a
   const eve = shop.person('eve');
   const chats = Array.from({ length: 20 }, () => crypto.randomUUID());
   const chatty = async (id: string) => {
-    await shop.backbone.command(shop.conversation.cmd(id, 'create', { title: 'x', members: [{ id: 'eve', name: 'Eve', role: 'member' }], withAgent: false }), { actor: 'user/eve', key: id });
+    await shop.backbone.command(shop.conversation.cmd(id, 'create', { title: 'x', members: [{ id: 'eve', name: 'Eve', role: 'member' }], agents: [] }), { actor: 'user/eve', key: id });
     for (let i = 0; i < 100; i++) await shop.backbone.command(shop.conversation.cmd(id, 'post', { text: 'x'.repeat(20_000), key: String(i), disappearsAfterMs: null }), { actor: 'user/eve', key: `${id}/${i}` });
   };
   await Promise.all(chats.map(chatty));
   // How many are being followed, as the server sees it.
   let followed = 0;
+  let begun = 0;
   const follow = shop.backbone.live.follow.bind(shop.backbone.live);
   shop.backbone.live.follow = async (...args) => {
     const follower = await follow(...args);
     if (!follower) return follower;
     followed++;
+    begun++;
     const stop = follower.stop.bind(follower);
     follower.stop = () => (followed--, stop());
     return follower;
@@ -270,8 +272,10 @@ test('somebody who asks and never reads cannot fill the memory of the server', a
   assert.ok(patient.seen.bytes < 16_000_000, `${patient.seen.bytes} bytes were waiting for it`);
   // Everything at once: 40 MB. Nobody needs that much who does not read.
   const greedy = await deaf();
+  const before = begun;
   for (const id of chats) greedy.ask('follow', id);
-  await until('it to be following', () => followed > 0);
+  // Being cut off can come so soon that nobody looking now and then would see it being served.
+  await until('it to be following', () => begun > before);
   await until('it to be cut off', () => followed === 0, 8_000);
   greedy.line.resume();
   await until('it to notice', () => greedy.seen.closed);
