@@ -20,7 +20,9 @@ Any AI tool that can use MCP servers over HTTP can take part. Make a token for e
 npm run ops -- session add laptop "Laptop" "Works on the shop's front end"
 ```
 
-This prints the token, once. Add `http://<your API>/mcp` as an HTTP server to the tool, with the header `Authorization: Bearer <token>`. If the sessions run on different machines, the API needs an address that all of them can reach, with HTTPS.
+This prints the token, once. Add `http://localhost:4001/mcp` as an HTTP server to the tool, with the header `Authorization: Bearer <token>`. That is the address of the API. Port 4000 is only the demo page. If the sessions run on different machines, the API needs an address that all of them can reach, with HTTPS.
+
+`npm start` also runs the two sessions of the demo, and yours will see them. To have only your own, use an empty database and start `npm run api` and `npm run worker` instead. Both need the `.env` that `npm start` writes the first time.
 
 The session then has seven tools:
 
