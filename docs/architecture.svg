@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 800" width="960" height="800" role="img" aria-labelledby="t d" font-family="Overpass, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" fill="#13242e">
+  <title id="t">What runs where</title>
+  <desc id="d">Browsers, AI sessions and the bank reach the API processes. These save events to Postgres. Worker processes follow the log, fill the read tables, create tasks, and carry them out by talking to the outside.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#13242e"/></marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c0106f"/></marker>
+  </defs>
+  <rect width="960" height="800" rx="10" fill="#fbfbf2"/>
+
+  <!-- Who comes to us -->
+  <rect x="30" y="24" width="400" height="60" rx="6" fill="#ffffff" stroke="#13242e" stroke-width="1.5"/>
+  <text x="230.0" y="50" font-size="16" font-weight="700" fill="#13242e" text-anchor="middle">Browsers</text>
+  <text x="230.0" y="70" font-size="14" font-weight="400" fill="#41555f" text-anchor="middle">people who chat and pay</text>
+  <rect x="450" y="24" width="230" height="60" rx="6" fill="#ffffff" stroke="#13242e" stroke-width="1.5"/>
+  <text x="565.0" y="50" font-size="16" font-weight="700" fill="#13242e" text-anchor="middle">AI sessions</text>
+  <text x="565.0" y="70" font-size="14" font-weight="400" fill="#41555f" text-anchor="middle">in a terminal, in the cloud</text>
+  <rect x="700" y="24" width="230" height="60" rx="6" fill="#ffffff" stroke="#13242e" stroke-width="1.5"/>
+  <text x="815.0" y="50" font-size="16" font-weight="700" fill="#13242e" text-anchor="middle">The bank</text>
+  <text x="815.0" y="70" font-size="14" font-weight="400" fill="#41555f" text-anchor="middle">reports how it went</text>
+
+  <!-- API processes -->
+  <rect x="30" y="150" width="900" height="122" rx="6" fill="#bfe3ee" stroke="#13242e" stroke-width="1.5"/>
+  <text x="48" y="260" font-size="17" font-weight="700" fill="#13242e" text-anchor="start">API processes</text>
+  <text x="912" y="260" font-size="14" font-weight="400" fill="#41555f" text-anchor="end">as many as you like, none keeps anything that matters</text>
+  <rect x="46" y="166" width="190" height="66" rx="6" fill="#ffffff" stroke="#13242e" stroke-width="1.5"/>
+  <text x="141.0" y="196" font-size="16" font-weight="700" fill="#13242e" text-anchor="middle">Commands</text>
+  <text x="141.0" y="214" font-size="14" font-weight="400" fill="#41555f" text-anchor="middle">HTTP</text>
+  <rect x="246" y="166" width="184" height="66" rx="6" fill="#ffffff" stroke="#13242e" stroke-width="1.5"/>
+  <text x="338.0" y="196" font-size="16" font-weight="700" fill="#13242e" text-anchor="middle">Live feed</text>
+  <text x="338.0" y="214" font-size="14" font-weight="400" fill="#41555f" text-anchor="middle">WebSocket</text>
+  <rect x="450" y="166" width="230" height="66" rx="6" fill="#ffffff" stroke="#13242e" stroke-width="1.5"/>
+  <text x="565.0" y="196" font-size="16" font-weight="700" fill="#13242e" text-anchor="middle">Session tools</text>
+  <text x="565.0" y="214" font-size="14" font-weight="400" fill="#41555f" text-anchor="middle">MCP over HTTP</text>
+  <rect x="700" y="166" width="214" height="66" rx="6" fill="#ffffff" stroke="#13242e" stroke-width="1.5"/>
+  <text x="807.0" y="196" font-size="16" font-weight="700" fill="#13242e" text-anchor="middle">News from the bank</text>
+  <text x="807.0" y="214" font-size="14" font-weight="400" fill="#41555f" text-anchor="middle">signed webhooks</text>
+  <path d="M141 84L141 164" fill="none" stroke="#13242e" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)"/>
+  <text x="151" y="130" font-size="14" font-weight="400" fill="#13242e" text-anchor="start">ask</text>
+  <path d="M338 166L338 86" fill="none" stroke="#13242e" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)"/>
+  <text x="348" y="130" font-size="14" font-weight="400" fill="#13242e" text-anchor="start">show</text>
+  <path d="M565 86L565 164" fill="none" stroke="#13242e" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)" marker-start="url(#a)"/>
+  <text x="575" y="130" font-size="14" font-weight="400" fill="#13242e" text-anchor="start">write and wait</text>
+  <path d="M807 84L807 164" fill="none" stroke="#13242e" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)"/>
+  <text x="817" y="130" font-size="14" font-weight="400" fill="#13242e" text-anchor="start">tell</text>
+
+  <!-- Postgres -->
+  <rect x="30" y="352" width="900" height="122" rx="6" fill="#bfe3ee" stroke="#13242e" stroke-width="3"/>
+  <text x="48" y="378" font-size="17" font-weight="700" fill="#13242e" text-anchor="start">Postgres</text>
+  <text x="912" y="378" font-size="14" font-weight="400" fill="#41555f" text-anchor="end">the only thing you have to back up</text>
+  <rect x="46" y="392" width="270" height="66" rx="6" fill="#ffffff" stroke="#13242e" stroke-width="1.5"/>
+  <text x="181.0" y="422" font-size="16" font-weight="700" fill="#13242e" text-anchor="middle">Read tables</text>
+  <text x="181.0" y="440" font-size="14" font-weight="400" fill="#41555f" text-anchor="middle">inbox, payments, books</text>
+  <rect x="336" y="392" width="288" height="66" rx="6" fill="#ffffff" stroke="#13242e" stroke-width="1.5"/>
+  <text x="480.0" y="422" font-size="16" font-weight="700" fill="#13242e" text-anchor="middle">The log, and current states</text>
+  <text x="480.0" y="440" font-size="14" font-weight="400" fill="#41555f" text-anchor="middle">saved together or not at all</text>
+  <rect x="644" y="392" width="270" height="66" rx="6" fill="#ffffff" stroke="#13242e" stroke-width="1.5"/>
+  <text x="779.0" y="422" font-size="16" font-weight="700" fill="#13242e" text-anchor="middle">Tasks</text>
+  <text x="779.0" y="440" font-size="14" font-weight="400" fill="#41555f" text-anchor="middle">work still to do, and timers</text>
+  <path d="M181 390L181 274" fill="none" stroke="#13242e" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)"/>
+  <text x="191" y="318" font-size="14" font-weight="400" fill="#13242e" text-anchor="start">lists, what is new</text>
+  <path d="M420 272L420 390" fill="none" stroke="#c0106f" stroke-width="3" stroke-linejoin="round" marker-end="url(#r)"/>
+  <text x="430" y="318" font-size="14" font-weight="700" fill="#c0106f" text-anchor="start">new events</text>
+  <path d="M560 390L560 274" fill="none" stroke="#13242e" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)"/>
+  <text x="570" y="318" font-size="14" font-weight="400" fill="#13242e" text-anchor="start">events, as they happen</text>
+
+  <!-- Worker processes -->
+  <rect x="30" y="562" width="900" height="122" rx="6" fill="#bfe3ee" stroke="#13242e" stroke-width="1.5"/>
+  <text x="48" y="672" font-size="17" font-weight="700" fill="#13242e" text-anchor="start">Worker processes</text>
+  <text x="912" y="672" font-size="14" font-weight="400" fill="#41555f" text-anchor="end">as many as you like, any one can die at any moment</text>
+  <rect x="46" y="578" width="270" height="66" rx="6" fill="#ffffff" stroke="#13242e" stroke-width="1.5"/>
+  <text x="181.0" y="608" font-size="16" font-weight="700" fill="#13242e" text-anchor="middle">Projections</text>
+  <text x="181.0" y="626" font-size="14" font-weight="400" fill="#41555f" text-anchor="middle">one event at a time</text>
+  <rect x="336" y="578" width="288" height="66" rx="6" fill="#ffffff" stroke="#13242e" stroke-width="1.5"/>
+  <text x="480.0" y="608" font-size="16" font-weight="700" fill="#13242e" text-anchor="middle">Reactors</text>
+  <text x="480.0" y="626" font-size="14" font-weight="400" fill="#41555f" text-anchor="middle">“when this happens, do that”</text>
+  <rect x="644" y="578" width="270" height="66" rx="6" fill="#ffffff" stroke="#13242e" stroke-width="1.5"/>
+  <text x="779.0" y="608" font-size="16" font-weight="700" fill="#13242e" text-anchor="middle">Task runners</text>
+  <text x="779.0" y="626" font-size="14" font-weight="400" fill="#41555f" text-anchor="middle">borrow a task for 10 seconds</text>
+  <path d="M140 576L140 460" fill="none" stroke="#13242e" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)"/>
+  <text x="150" y="518" font-size="14" font-weight="400" fill="#13242e" text-anchor="start">fill</text>
+  <path d="M400 460L400 540L250 540L250 576" fill="none" stroke="#13242e" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)"/>
+  <text x="325" y="531" font-size="14" font-weight="400" fill="#13242e" text-anchor="middle">follow</text>
+  <path d="M480 460L480 576" fill="none" stroke="#13242e" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)"/>
+  <text x="490" y="518" font-size="14" font-weight="400" fill="#13242e" text-anchor="start">follow</text>
+  <path d="M580 576L580 518L700 518L700 460" fill="none" stroke="#13242e" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)"/>
+  <text x="640" y="510" font-size="14" font-weight="400" fill="#13242e" text-anchor="middle">add</text>
+  <path d="M800 460L800 576" fill="none" stroke="#13242e" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)" marker-start="url(#a)"/>
+  <text x="810" y="518" font-size="14" font-weight="400" fill="#13242e" text-anchor="start">take, give back</text>
+
+  <!-- Outside -->
+  <path d="M779 684L779 726" fill="none" stroke="#13242e" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)" marker-start="url(#a)"/>
+  <text x="769" y="710" font-size="14" font-weight="400" fill="#13242e" text-anchor="end">look first, then ask</text>
+  <rect x="644" y="728" width="270" height="52" rx="6" fill="#ffffff" stroke="#13242e" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <text x="779.0" y="750" font-size="16" font-weight="700" fill="#13242e" text-anchor="middle">The outside</text>
+  <text x="779.0" y="770" font-size="14" font-weight="400" fill="#41555f" text-anchor="middle">bank, AI model, mail, other systems</text>
+  <text x="46" y="752" font-size="14" font-weight="400" fill="#41555f" text-anchor="start">Several APIs and workers share the work by themselves.</text>
+  <text x="46" y="772" font-size="14" font-weight="400" fill="#41555f" text-anchor="start">There is no message broker and no scheduler to run.</text>
+</svg>

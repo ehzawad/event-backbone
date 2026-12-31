@@ -30,21 +30,7 @@ You are two people at once: Ava, a customer, and Omar, who works in support. The
 
 ## How it works
 
-```
- a person ── command ──▶ entity ── decides ──▶ events ──▶ THE LOG
-                           ▲                                │
-                           │            ┌───────────────────┼─────────────────────┐
-                           │            ▼                   ▼                     ▼
-                           │      projections            reactors             live feed
-                           │      tables that are     "when this happens,   shows people what
-                           │      easy to read         do that"             they may see
-                           │                                │
-                           │                                ▼
-                           └──────── result ──────────── tasks
-                                                  the only part that talks to the
-                                                  outside: the model, the bank,
-                                                  mail, other systems, timers
-```
+![A command goes to an entity, which decides. Its events go into the log. The live feed, projections and reactors follow the log. Reactors create tasks, and their results come back as new commands.](docs/how-it-works.svg)
 
 | Word | Meaning | Where |
 |---|---|---|
@@ -53,6 +39,20 @@ You are two people at once: Ava, a customer, and Omar, who works in support. The
 | **Projection** | A table built from events. It can be thrown away and built again. | `src/core/consumers.ts` |
 | **Reactor** | Makes something happen because something happened. It is never replayed. | `src/core/consumers.ts` |
 | **Task** | Work outside the database. It may run more than once, but its result counts once. | `src/core/tasks.ts` |
+
+### What runs where
+
+![Browsers, AI sessions and the bank reach the API processes. These save events to Postgres. Worker processes follow the log and talk to the outside.](docs/architecture.svg)
+
+### When a worker dies at the worst moment
+
+The bank has taken the money, and the only process that knows is gone.
+
+![Worker 1 charges the bank and dies. Worker 2 takes over the task, asks the bank whether it knows the payment, and saves the result once.](docs/payment.svg)
+
+### Who decides about a refund
+
+![Up to 50 euros go through the first time. Everything else is held until an operator decides or 24 hours have passed.](docs/approval.svg)
 
 ## What you can rely on, and what you cannot
 
@@ -86,7 +86,7 @@ It fits where the unit of work is a fact about one thing: this message, this pay
 | **Uber** | Matching riders and drivers, offers that run out. See `examples/rides.ts`. | Driver positions: a table, not events. Only the latest one matters, and there are thousands a second. |
 | **Snapchat** | Messages that disappear, streaks (a timer that starts itself again). | Photos and video: put them into file storage, and only a reference into the event. |
 | **Instagram** | Posts, comments, messages. | Likes on one viral post: one row per like in a table, counted in batches. One stream takes about 450 events a second. Feeds for millions of followers. |
-| **AI agents** | Steps that survive restarts, tools, approvals, stopping, limits. All here. | Several agents that hand work to each other: see [what is not here](#what-is-not-here). |
+| **AI agents** | Steps that survive restarts, tools, approvals, stopping, limits, and [handing work to each other](SESSIONS.md). All here. | An agent remembers nothing from one conversation to the next. |
 
 ## How fast is it?
 

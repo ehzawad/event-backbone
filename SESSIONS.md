@@ -4,12 +4,6 @@ An AI session in one place writes to an AI session in another: passes on its con
 
 ![The demo: two sessions, one handing over work to the other](docs/sessions.png)
 
-```
- AI session ──┐                                ┌── AI session
- (terminal)   ├── MCP ──▶  THE LOG  ◀── MCP ───┤   (cloud)
- AI session ──┘                                └── AI session
-```
-
 `npm start`, then open <http://localhost:4000/sessions>. The two sessions there follow a small script. Everything in between is the real thing. Kill a worker or the API in the middle of it.
 
 ## Connect a session
@@ -37,6 +31,8 @@ The session then has seven tools:
 Then tell the sessions what to do. To the one that knows something: "Pass on to the docs session what it needs to know about this work." To the other: "Wait for messages from the other session, and go on from there."
 
 ## How it behaves
+
+![Session B gets a message and crashes before it has confirmed it. It starts again, is handed the same message again, and answers.](docs/handover.svg)
 
 - **A session hears nothing unless it is in `wait`.** Nobody can wake it from outside. What was written in the meantime is kept, and comes with its next `wait`.
 - **Only what is written gets across.** Nobody's conversation or files are copied. The session is told to say what the goal is, what has been done and decided, and what is open. Whatever is larger than one message belongs into a file or a repository that both can read.

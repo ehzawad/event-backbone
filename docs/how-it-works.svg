@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" width="960" height="470" role="img" aria-labelledby="t d" font-family="Overpass, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" fill="#13242e">
+  <title id="t">How one thing leads to the next</title>
+  <desc id="d">A command goes to an entity, which decides. Its events go into the log. The live feed, projections and reactors follow the log. Reactors create tasks, tasks talk to the outside, and their results come back to the entity as new commands.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#13242e"/></marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c0106f"/></marker>
+  </defs>
+  <rect width="960" height="470" rx="10" fill="#fbfbf2"/>
+
+  <!-- Boxes -->
+  <rect x="30" y="110" width="150" height="74" rx="6" fill="#ffffff" stroke="#13242e" stroke-width="1.5"/>
+  <text x="105.0" y="144" font-size="16" font-weight="700" fill="#13242e" text-anchor="middle">A person</text>
+  <text x="105.0" y="162" font-size="14" font-weight="400" fill="#41555f" text-anchor="middle">or an AI session</text>
+  <rect x="260" y="110" width="170" height="74" rx="6" fill="#ffffff" stroke="#13242e" stroke-width="1.5"/>
+  <text x="345.0" y="134" font-size="16" font-weight="700" fill="#13242e" text-anchor="middle">Entity</text>
+  <text x="345.0" y="154" font-size="14" font-weight="400" fill="#41555f" text-anchor="middle">decides, one</text>
+  <text x="345.0" y="172" font-size="14" font-weight="400" fill="#41555f" text-anchor="middle">command at a time</text>
+  <rect x="530" y="104" width="170" height="86" rx="6" fill="#bfe3ee" stroke="#13242e" stroke-width="3"/>
+  <text x="615.0" y="134" font-size="16" font-weight="700" fill="#13242e" text-anchor="middle">The log</text>
+  <text x="615.0" y="154" font-size="14" font-weight="400" fill="#41555f" text-anchor="middle">every event,</text>
+  <text x="615.0" y="172" font-size="14" font-weight="400" fill="#41555f" text-anchor="middle">never changed</text>
+  <rect x="775" y="28" width="160" height="62" rx="6" fill="#ffffff" stroke="#13242e" stroke-width="1.5"/>
+  <text x="855.0" y="56" font-size="16" font-weight="700" fill="#13242e" text-anchor="middle">Live feed</text>
+  <text x="855.0" y="74" font-size="14" font-weight="400" fill="#41555f" text-anchor="middle">pushes to screens</text>
+  <rect x="775" y="116" width="160" height="62" rx="6" fill="#ffffff" stroke="#13242e" stroke-width="1.5"/>
+  <text x="855.0" y="144" font-size="16" font-weight="700" fill="#13242e" text-anchor="middle">Projections</text>
+  <text x="855.0" y="162" font-size="14" font-weight="400" fill="#41555f" text-anchor="middle">easy-to-read tables</text>
+  <rect x="775" y="210" width="160" height="62" rx="6" fill="#ffffff" stroke="#13242e" stroke-width="1.5"/>
+  <text x="855.0" y="238" font-size="16" font-weight="700" fill="#13242e" text-anchor="middle">Reactors</text>
+  <text x="855.0" y="256" font-size="14" font-weight="400" fill="#41555f" text-anchor="middle">“then do that”</text>
+  <rect x="775" y="330" width="160" height="62" rx="6" fill="#ffffff" stroke="#13242e" stroke-width="1.5"/>
+  <text x="855.0" y="358" font-size="16" font-weight="700" fill="#13242e" text-anchor="middle">Tasks</text>
+  <text x="855.0" y="376" font-size="14" font-weight="400" fill="#41555f" text-anchor="middle">retried until done</text>
+  <rect x="500" y="318" width="200" height="86" rx="6" fill="#ffffff" stroke="#13242e" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <text x="600.0" y="348" font-size="16" font-weight="700" fill="#13242e" text-anchor="middle">The outside</text>
+  <text x="600.0" y="368" font-size="14" font-weight="400" fill="#41555f" text-anchor="middle">bank, AI model, mail,</text>
+  <text x="600.0" y="386" font-size="14" font-weight="400" fill="#41555f" text-anchor="middle">other systems</text>
+
+  <!-- Arrows -->
+  <path d="M180 147L258 147" fill="none" stroke="#13242e" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)"/>
+  <text x="219" y="137" font-size="14" font-weight="400" fill="#13242e" text-anchor="middle">command</text>
+  <path d="M430 147L527 147" fill="none" stroke="#c0106f" stroke-width="3" stroke-linejoin="round" marker-end="url(#r)"/>
+  <text x="478" y="137" font-size="14" font-weight="700" fill="#c0106f" text-anchor="middle">events</text>
+  <path d="M700 147L773 147" fill="none" stroke="#13242e" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)"/>
+  <path d="M736 147L736 59L773 59" fill="none" stroke="#13242e" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)"/>
+  <path d="M736 147L736 241L773 241" fill="none" stroke="#13242e" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)"/>
+  <path d="M775 45L105 45L105 108" fill="none" stroke="#13242e" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)"/>
+  <text x="440" y="37" font-size="14" font-weight="400" fill="#13242e" text-anchor="middle">what this person may see</text>
+  <path d="M855 272L855 328" fill="none" stroke="#13242e" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)"/>
+  <text x="845" y="305" font-size="14" font-weight="400" fill="#13242e" text-anchor="end">saves work to do</text>
+  <path d="M775 361L702 361" fill="none" stroke="#13242e" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)" marker-start="url(#a)"/>
+  <text x="738" y="350" font-size="14" font-weight="400" fill="#13242e" text-anchor="middle">asks</text>
+  <path d="M855 392L855 440L345 440L345 186" fill="none" stroke="#13242e" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)"/>
+  <text x="600" y="431" font-size="14" font-weight="400" fill="#13242e" text-anchor="middle">result, as a new command</text>
+</svg>

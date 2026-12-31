@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400" role="img" aria-labelledby="t d" font-family="Overpass, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" fill="#13242e">
+  <title id="t">Who decides about a refund</title>
+  <desc id="d">The agent asks for a refund. The payment itself checks the rule. Up to 50 euros, the first time, goes through. Everything else is held until an operator approves, says no, or 24 hours have passed.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#13242e"/></marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c0106f"/></marker>
+  </defs>
+  <rect width="960" height="400" rx="10" fill="#fbfbf2"/>
+
+  <!-- Boxes -->
+  <rect x="24" y="40" width="170" height="74" rx="6" fill="#ffffff" stroke="#13242e" stroke-width="1.5"/>
+  <text x="109.0" y="74" font-size="16" font-weight="700" fill="#13242e" text-anchor="middle">The AI agent</text>
+  <text x="109.0" y="92" font-size="14" font-weight="400" fill="#41555f" text-anchor="middle">asks for a refund</text>
+  <rect x="290" y="40" width="180" height="74" rx="6" fill="#bfe3ee" stroke="#13242e" stroke-width="3"/>
+  <text x="380.0" y="74" font-size="16" font-weight="700" fill="#13242e" text-anchor="middle">The payment</text>
+  <text x="380.0" y="92" font-size="14" font-weight="400" fill="#41555f" text-anchor="middle">checks the rule</text>
+  <rect x="690" y="40" width="246" height="74" rx="6" fill="#ffffff" stroke="#13242e" stroke-width="1.5"/>
+  <text x="813.0" y="74" font-size="16" font-weight="700" fill="#13242e" text-anchor="middle">Refund requested</text>
+  <text x="813.0" y="92" font-size="14" font-weight="400" fill="#41555f" text-anchor="middle">a task asks the bank</text>
+  <rect x="290" y="210" width="180" height="74" rx="6" fill="#ffffff" stroke="#13242e" stroke-width="1.5"/>
+  <text x="380.0" y="244" font-size="16" font-weight="700" fill="#13242e" text-anchor="middle">On hold</text>
+  <text x="380.0" y="262" font-size="14" font-weight="400" fill="#41555f" text-anchor="middle">the chat goes on</text>
+  <rect x="690" y="210" width="246" height="74" rx="6" fill="#bfe3ee" stroke="#13242e" stroke-width="1.5"/>
+  <text x="813.0" y="244" font-size="16" font-weight="700" fill="#13242e" text-anchor="middle">Payment checks again</text>
+  <text x="813.0" y="262" font-size="14" font-weight="400" fill="#41555f" text-anchor="middle">is that much left to refund?</text>
+  <rect x="690" y="320" width="246" height="60" rx="6" fill="#ffffff" stroke="#13242e" stroke-width="1.5"/>
+  <text x="813.0" y="346" font-size="16" font-weight="700" fill="#13242e" text-anchor="middle">Called off</text>
+  <text x="813.0" y="366" font-size="14" font-weight="400" fill="#41555f" text-anchor="middle">no money moves, Ava is told</text>
+
+  <!-- Arrows -->
+  <path d="M194 77L287 77" fill="none" stroke="#13242e" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)"/>
+  <text x="240" y="67" font-size="14" font-weight="400" fill="#13242e" text-anchor="middle">€120?</text>
+  <path d="M470 77L688 77" fill="none" stroke="#13242e" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)"/>
+  <text x="579" y="67" font-size="14" font-weight="400" fill="#13242e" text-anchor="middle">up to €50, first time</text>
+  <path d="M380 114L380 208" fill="none" stroke="#c0106f" stroke-width="3" stroke-linejoin="round" marker-end="url(#r)"/>
+  <text x="392" y="166" font-size="14" font-weight="700" fill="#c0106f" text-anchor="start">anything else</text>
+  <path d="M470 235L688 235" fill="none" stroke="#13242e" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)"/>
+  <text x="579" y="225" font-size="14" font-weight="400" fill="#13242e" text-anchor="middle">an operator approves</text>
+  <path d="M813 210L813 116" fill="none" stroke="#13242e" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)"/>
+  <text x="825" y="166" font-size="14" font-weight="400" fill="#13242e" text-anchor="start">yes</text>
+  <path d="M380 284L380 350L688 350" fill="none" stroke="#13242e" stroke-width="2" stroke-linejoin="round" marker-end="url(#a)"/>
+  <text x="534" y="340" font-size="14" font-weight="400" fill="#13242e" text-anchor="middle">an operator says no, or 24 hours pass</text>
+  <text x="24" y="216" font-size="14" font-weight="400" fill="#41555f" text-anchor="start">The rule is in the code</text>
+  <text x="24" y="235" font-size="14" font-weight="400" fill="#41555f" text-anchor="start">of the payment. Clever words</text>
+  <text x="24" y="254" font-size="14" font-weight="400" fill="#41555f" text-anchor="start">don’t get the agent past it.</text>
+</svg>
